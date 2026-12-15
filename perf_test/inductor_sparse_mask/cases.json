@@ -1,0 +1,944 @@
+{
+  "cases": [
+    {
+      "id": "block_diag_causal_s1000",
+      "mask": "block_diag_causal",
+      "seq": 1000,
+      "length_label": "1k",
+      "data_lengths": [
+        [
+          90,
+          800,
+          110
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 63252,
+        "density": 0.063252,
+        "semantic_blocks": 8,
+        "gflops": {
+          "fwd": 0.518160384,
+          "dq": 0.777240576,
+          "dkdv": 1.036320768
+        }
+      }
+    },
+    {
+      "id": "bd_concat_s1000",
+      "mask": "bd_concat",
+      "seq": 1000,
+      "length_label": "1k",
+      "data_lengths": [
+        [
+          90,
+          800,
+          110
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 120718,
+        "density": 0.120718,
+        "semantic_blocks": 8,
+        "gflops": {
+          "fwd": 0.988921856,
+          "dq": 1.483382784,
+          "dkdv": 1.977843712
+        }
+      }
+    },
+    {
+      "id": "in_block_s1000",
+      "mask": "in_block",
+      "seq": 1000,
+      "length_label": "1k",
+      "data_lengths": [
+        [
+          90,
+          800,
+          110
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 125504,
+        "density": 0.125504,
+        "semantic_blocks": 8,
+        "gflops": {
+          "fwd": 1.028128768,
+          "dq": 1.5421931519999998,
+          "dkdv": 2.056257536
+        }
+      }
+    },
+    {
+      "id": "bd_neighbor_s1000",
+      "mask": "bd_neighbor",
+      "seq": 1000,
+      "length_label": "1k",
+      "data_lengths": [
+        [
+          90,
+          800,
+          110
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 187968,
+        "density": 0.187968,
+        "semantic_blocks": 8,
+        "gflops": {
+          "fwd": 1.539833856,
+          "dq": 2.3097507840000002,
+          "dkdv": 3.079667712
+        }
+      }
+    },
+    {
+      "id": "block_diag_causal_s4000",
+      "mask": "block_diag_causal",
+      "seq": 4000,
+      "length_label": "4k",
+      "data_lengths": [
+        [
+          500,
+          3000,
+          500
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 256464,
+        "density": 0.016029,
+        "semantic_blocks": 32,
+        "gflops": {
+          "fwd": 2.100953088,
+          "dq": 3.1514296319999997,
+          "dkdv": 4.201906176
+        }
+      }
+    },
+    {
+      "id": "bd_concat_s4000",
+      "mask": "bd_concat",
+      "seq": 4000,
+      "length_label": "4k",
+      "data_lengths": [
+        [
+          500,
+          3000,
+          500
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 507646,
+        "density": 0.031727875,
+        "semantic_blocks": 32,
+        "gflops": {
+          "fwd": 4.158636032,
+          "dq": 6.237954048000001,
+          "dkdv": 8.317272064
+        }
+      }
+    },
+    {
+      "id": "in_block_s4000",
+      "mask": "in_block",
+      "seq": 4000,
+      "length_label": "4k",
+      "data_lengths": [
+        [
+          500,
+          3000,
+          500
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 508928,
+        "density": 0.031808,
+        "semantic_blocks": 32,
+        "gflops": {
+          "fwd": 4.169138176,
+          "dq": 6.253707263999999,
+          "dkdv": 8.338276352
+        }
+      }
+    },
+    {
+      "id": "bd_neighbor_s4000",
+      "mask": "bd_neighbor",
+      "seq": 4000,
+      "length_label": "4k",
+      "data_lengths": [
+        [
+          500,
+          3000,
+          500
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 758784,
+        "density": 0.047424,
+        "semantic_blocks": 32,
+        "gflops": {
+          "fwd": 6.215958528,
+          "dq": 9.323937791999999,
+          "dkdv": 12.431917056
+        }
+      }
+    },
+    {
+      "id": "block_diag_causal_s16000",
+      "mask": "block_diag_causal",
+      "seq": 16000,
+      "length_label": "16k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 1032000,
+        "density": 0.00403125,
+        "semantic_blocks": 125,
+        "gflops": {
+          "fwd": 8.454144,
+          "dq": 12.681216,
+          "dkdv": 16.908288
+        }
+      }
+    },
+    {
+      "id": "bd_concat_s16000",
+      "mask": "bd_concat",
+      "seq": 16000,
+      "length_label": "16k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 2055742,
+        "density": 0.0080302421875,
+        "semantic_blocks": 125,
+        "gflops": {
+          "fwd": 16.840638464,
+          "dq": 25.260957696,
+          "dkdv": 33.681276928
+        }
+      }
+    },
+    {
+      "id": "in_block_s16000",
+      "mask": "in_block",
+      "seq": 16000,
+      "length_label": "16k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 2048000,
+        "density": 0.008,
+        "semantic_blocks": 125,
+        "gflops": {
+          "fwd": 16.777216,
+          "dq": 25.165824,
+          "dkdv": 33.554432
+        }
+      }
+    },
+    {
+      "id": "bd_neighbor_s16000",
+      "mask": "bd_neighbor",
+      "seq": 16000,
+      "length_label": "16k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 3063808,
+        "density": 0.011968,
+        "semantic_blocks": 125,
+        "gflops": {
+          "fwd": 25.098715136,
+          "dq": 37.648072704,
+          "dkdv": 50.197430272
+        }
+      }
+    },
+    {
+      "id": "block_diag_causal_s32000",
+      "mask": "block_diag_causal",
+      "seq": 32000,
+      "length_label": "32k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 2064000,
+        "density": 0.002015625,
+        "semantic_blocks": 250,
+        "gflops": {
+          "fwd": 16.908288,
+          "dq": 25.362432,
+          "dkdv": 33.816576
+        }
+      }
+    },
+    {
+      "id": "bd_concat_s32000",
+      "mask": "bd_concat",
+      "seq": 32000,
+      "length_label": "32k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 4119742,
+        "density": 0.004023185546875,
+        "semantic_blocks": 250,
+        "gflops": {
+          "fwd": 33.748926464,
+          "dq": 50.623389696,
+          "dkdv": 67.497852928
+        }
+      }
+    },
+    {
+      "id": "in_block_s32000",
+      "mask": "in_block",
+      "seq": 32000,
+      "length_label": "32k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 4096000,
+        "density": 0.004,
+        "semantic_blocks": 250,
+        "gflops": {
+          "fwd": 33.554432,
+          "dq": 50.331648,
+          "dkdv": 67.108864
+        }
+      }
+    },
+    {
+      "id": "bd_neighbor_s32000",
+      "mask": "bd_neighbor",
+      "seq": 32000,
+      "length_label": "32k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 6127616,
+        "density": 0.005984,
+        "semantic_blocks": 250,
+        "gflops": {
+          "fwd": 50.197430272,
+          "dq": 75.296145408,
+          "dkdv": 100.394860544
+        }
+      }
+    },
+    {
+      "id": "block_diag_causal_s64000",
+      "mask": "block_diag_causal",
+      "seq": 64000,
+      "length_label": "64k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 4128000,
+        "density": 0.0010078125,
+        "semantic_blocks": 500,
+        "gflops": {
+          "fwd": 33.816576,
+          "dq": 50.724864,
+          "dkdv": 67.633152
+        }
+      }
+    },
+    {
+      "id": "bd_concat_s64000",
+      "mask": "bd_concat",
+      "seq": 64000,
+      "length_label": "64k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 8247742,
+        "density": 0.00201360888671875,
+        "semantic_blocks": 500,
+        "gflops": {
+          "fwd": 67.565502464,
+          "dq": 101.348253696,
+          "dkdv": 135.131004928
+        }
+      }
+    },
+    {
+      "id": "in_block_s64000",
+      "mask": "in_block",
+      "seq": 64000,
+      "length_label": "64k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 8192000,
+        "density": 0.002,
+        "semantic_blocks": 500,
+        "gflops": {
+          "fwd": 67.108864,
+          "dq": 100.663296,
+          "dkdv": 134.217728
+        }
+      }
+    },
+    {
+      "id": "bd_neighbor_s64000",
+      "mask": "bd_neighbor",
+      "seq": 64000,
+      "length_label": "64k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 12288000,
+        "density": 0.003,
+        "semantic_blocks": 500,
+        "gflops": {
+          "fwd": 100.663296,
+          "dq": 150.994944,
+          "dkdv": 201.326592
+        }
+      }
+    },
+    {
+      "id": "block_diag_causal_s128000",
+      "mask": "block_diag_causal",
+      "seq": 128000,
+      "length_label": "128k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 8256000,
+        "density": 0.00050390625,
+        "semantic_blocks": 1000,
+        "gflops": {
+          "fwd": 67.633152,
+          "dq": 101.449728,
+          "dkdv": 135.266304
+        }
+      }
+    },
+    {
+      "id": "bd_concat_s128000",
+      "mask": "bd_concat",
+      "seq": 128000,
+      "length_label": "128k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 16503742,
+        "density": 0.0010073084716796874,
+        "semantic_blocks": 1000,
+        "gflops": {
+          "fwd": 135.198654464,
+          "dq": 202.79798169599997,
+          "dkdv": 270.397308928
+        }
+      }
+    },
+    {
+      "id": "in_block_s128000",
+      "mask": "in_block",
+      "seq": 128000,
+      "length_label": "128k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 16384000,
+        "density": 0.001,
+        "semantic_blocks": 1000,
+        "gflops": {
+          "fwd": 134.217728,
+          "dq": 201.326592,
+          "dkdv": 268.435456
+        }
+      }
+    },
+    {
+      "id": "bd_neighbor_s128000",
+      "mask": "bd_neighbor",
+      "seq": 128000,
+      "length_label": "128k",
+      "data_lengths": [
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ],
+        [
+          1000,
+          14000,
+          1000
+        ]
+      ],
+      "batch": 1,
+      "q_heads": 16,
+      "kv_heads": 8,
+      "head_dim": 128,
+      "block_size": 128,
+      "dtype": "bfloat16",
+      "seed": 23,
+      "work": {
+        "visible_pairs_per_head": 24576000,
+        "density": 0.0015,
+        "semantic_blocks": 1000,
+        "gflops": {
+          "fwd": 201.326592,
+          "dq": 301.989888,
+          "dkdv": 402.653184
+        }
+      }
+    }
+  ]
+}
