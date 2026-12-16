@@ -16,6 +16,7 @@
 #include "mlir/Interfaces/LoopLikeInterface.h"
 #include "mlir/Pass/PassManager.h"
 #include "llvm/ADT/DenseSet.h"
+#include "llvm/Support/raw_ostream.h"
 
 namespace mlir::triton {
 #define GEN_PASS_DECL_NORMALIZEOUTERLOOPPASS
@@ -83,12 +84,20 @@ static FailureOr<OuterEventLoopPlan> analyzeNest(scf::ForOp outer) {
 // OpClassifier may clone or move operations. Use its normal main-loop walk on
 // a temporary module and carry only the selected loop identities back.
 static void selectOuterLoops(ModuleOp module) {
+  llvm::errs() << "[flow-diag] selectOuterLoops: enter\n";
   IRMapping mapping;
   OwningOpRef<ModuleOp> classified(cast<ModuleOp>(module->clone(mapping)));
   PassManager classify(module.getContext(), ModuleOp::getOperationName());
   classify.addPass(triton::createOpClassifierPass());
-  if (failed(classify.run(*classified)) || hasFallbackAttr(*classified))
+  if (failed(classify.run(*classified))) {
+    llvm::errs() << "[flow-diag] selectOuterLoops: op-classifier run FAILED\n";
     return;
+  }
+  if (hasFallbackAttr(*classified)) {
+    llvm::errs() << "[flow-diag] selectOuterLoops: classified module has "
+                   "fallback attr\n";
+    return;
+  }
 
   llvm::DenseSet<Operation *> selected;
   (void)SplitIf::walkMainLoop(classified->getOperation(), [&](Operation *loop) {
@@ -96,14 +105,24 @@ static void selectOuterLoops(ModuleOp module) {
       selected.insert(parent);
     return success();
   });
-  if (selected.empty())
+  if (selected.empty()) {
+    llvm::errs() << "[flow-diag] selectOuterLoops: no outer candidate "
+                   "selected\n";
     return;
+  }
+  llvm::errs() << "[flow-diag] selectOuterLoops: " << selected.size()
+               << " candidate(s) selected\n";
 
   auto mark = UnitAttr::get(module.getContext());
+  unsigned marked = 0;
   module.walk([&](scf::ForOp outer) {
-    if (selected.contains(mapping.lookupOrNull(outer.getOperation())))
+    if (selected.contains(mapping.lookupOrNull(outer.getOperation()))) {
       outer->setAttr(kOuterMainLoopHint, mark);
+      ++marked;
+    }
   });
+  llvm::errs() << "[flow-diag] selectOuterLoops: marked " << marked
+               << " outer loop(s) with hint\n";
 }
 
 class NormalizeOuterLoopPass
@@ -117,28 +136,43 @@ public:
   }
   void runOnOperation() override {
     ModuleOp module = getOperation();
-    if (hasFallbackAttr(module))
+    if (hasFallbackAttr(module)) {
+      llvm::errs() << "[flow-diag] NormalizeOuterLoop: module has fallback "
+                     "attr; skip\n";
       return;
+    }
     if (discoverMainLoop)
       selectOuterLoops(module);
     SmallVector<OuterEventLoopPlan, 1> plans;
     auto result = module.walk<WalkOrder::PreOrder>([&](scf::ForOp outer) {
       if (!outer->hasAttr(kOuterMainLoopHint))
         return WalkResult::advance();
+      llvm::errs() << "[flow-diag] NormalizeOuterLoop: found hinted outer "
+                      "loop\n";
       if (!hasMixedCVInnerLoop(outer)) {
+        llvm::errs() << "[flow-diag] NormalizeOuterLoop: no mixed CV inner "
+                      "loop; hint removed\n";
         outer->removeAttr(kOuterMainLoopHint);
         return WalkResult::advance();
       }
       auto plan = analyzeNest(outer);
-      if (failed(plan))
+      if (failed(plan)) {
+        llvm::errs() << "[flow-diag] NormalizeOuterLoop: analyzeNest FAILED\n";
         return WalkResult::interrupt();
+      }
+      llvm::errs() << "[flow-diag] NormalizeOuterLoop: analyzeNest ok ("
+                   << plan->inner.size() << " inner loop(s))\n";
       plans.push_back(std::move(*plan));
       return WalkResult::advance();
     });
     if (result.wasInterrupted()) {
+      llvm::errs() << "[flow-diag] NormalizeOuterLoop: walk interrupted -> "
+                     "fallback\n";
       setFallbackAttr(module, ERRCODE_IGNORED);
       return signalPassFailure();
     }
+    llvm::errs() << "[flow-diag] NormalizeOuterLoop: " << plans.size()
+                 << " plan(s) ready\n";
     module->removeAttr(kOuterMainLoopHint);
     // Buffer counts are module-wide. Apply the task-local schedule only
     // when it owns the module's single function and selected loop.
@@ -150,6 +184,8 @@ public:
       // Joining is transactional: failure leaves the original body untouched.
       if (plan.inner.size() == 2 &&
           failed(tryJoinSparseInnerLoops(plan, allowTaskLocalAccumulation))) {
+        llvm::errs() << "[flow-diag] NormalizeOuterLoop: join FAILED; keep "
+                      "ordinary nest\n";
         plan.outer->removeAttr(kOuterMainLoopHint);
         continue;
       }
@@ -160,6 +196,8 @@ public:
             triton::BufferCountManager::DepType::InterCore, 1);
       }
       plan.rewrite();
+      llvm::errs() << "[flow-diag] NormalizeOuterLoop: event-loop rewrite "
+                     "DONE\n";
       module->setAttr(kOuterMainLoopHint, UnitAttr::get(module.getContext()));
     }
   }

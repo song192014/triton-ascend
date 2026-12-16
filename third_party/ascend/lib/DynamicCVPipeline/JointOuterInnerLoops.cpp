@@ -18,6 +18,7 @@
 #include "mlir/Interfaces/ViewLikeInterface.h"
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
+#include "llvm/Support/raw_ostream.h"
 
 #include <array>
 
@@ -46,6 +47,8 @@ struct BodyPlan {
   SmallVector<SmallVector<Value>, 2> live;
 
   static FailureOr<BodyPlan> analyze(scf::ForOp loop) {
+    llvm::errs() << "[flow-diag] BodyPlan::analyze: enter loop ("
+                 << loop.getNumResults() << " results)\n";
     BodyPlan plan;
     plan.loop = loop;
     plan.segments.emplace_back();
@@ -54,27 +57,41 @@ struct BodyPlan {
     for (Operation &op : loop.getBody()->without_terminator()) {
       positions[&op] = position++;
       // An earlier full-count read cannot observe a partial iteration's write.
-      if (!hasOnlyLocalMemoryEffects(&op, loop, /*allowFree=*/false))
+      if (!hasOnlyLocalMemoryEffects(&op, loop, /*allowFree=*/false)) {
+        llvm::errs() << "[flow-diag] BodyPlan: op '"
+                     << op.getName().getStringRef() << "' at body pos "
+                     << (position - 1) << " has non-local memory effects\n";
         return failure();
+      }
       bool unsupported = false;
       op.walk([&](Operation *nested) {
         if (isa<LoopLikeOpInterface>(nested) ||
             (nested != &op && isa<linalg::MatmulOp>(nested)))
           unsupported = true;
       });
-      if (unsupported)
+      if (unsupported) {
+        llvm::errs() << "[flow-diag] BodyPlan: nested loop/matmul unsupported in op '"
+                     << op.getName().getStringRef() << "' at body pos "
+                     << (position - 1) << "\n";
         return failure();
+      }
       if (auto matmul = dyn_cast<linalg::MatmulOp>(&op)) {
-        if (!matmul.hasPureTensorSemantics())
+        if (!matmul.hasPureTensorSemantics()) {
+          llvm::errs() << "[flow-diag] BodyPlan: matmul without pure tensor "
+                          "semantics at body pos "
+                       << (position - 1) << "\n";
           return failure();
+        }
         plan.matmuls.push_back(matmul);
         plan.segments.emplace_back();
       } else {
         plan.segments.back().push_back(&op);
       }
     }
-    if (plan.matmuls.empty())
+    if (plan.matmuls.empty()) {
+      llvm::errs() << "[flow-diag] BodyPlan: loop has no linalg.matmul\n";
       return failure();
+    }
     positions[loop.getBody()->getTerminator()] = position;
     plan.live.resize(plan.matmuls.size());
     for (unsigned cut = 0; cut < plan.matmuls.size(); ++cut) {
@@ -91,14 +108,21 @@ struct BodyPlan {
             continue;
           // Memref views, casts and allocation aliases may not escape their
           // branch. A to_tensor result may escape with its tensor semantics.
-          if (!canCrossBranch(result.getType()))
+          if (!canCrossBranch(result.getType())) {
+            llvm::errs() << "[flow-diag] BodyPlan: live result of op '"
+                         << op->getName().getStringRef()
+                         << "' cannot cross branch\n";
             return failure();
+          }
           plan.live[cut].push_back(result);
         }
       }
       if (!llvm::all_of(plan.matmuls[cut]->getOperandTypes(), canCrossBranch) ||
-          !llvm::all_of(plan.matmuls[cut]->getResultTypes(), canCrossBranch))
+          !llvm::all_of(plan.matmuls[cut]->getResultTypes(), canCrossBranch)) {
+        llvm::errs() << "[flow-diag] BodyPlan: matmul " << cut
+                     << " operand/result type cannot cross branch\n";
         return failure();
+      }
     }
     return plan;
   }
@@ -308,8 +332,10 @@ bool equivalentIgnoringOperands(Operation *lhs, Operation *rhs) {
 // safe to materialize once beside the shared CUBE matmul.
 FailureOr<SharedInit> analyzeSharedInit(linalg::MatmulOp lhs,
                                         linalg::MatmulOp rhs) {
-  if (lhs->getNumOperands() != 3 || rhs->getNumOperands() != 3)
+  if (lhs->getNumOperands() != 3 || rhs->getNumOperands() != 3) {
+    llvm::errs() << "[flow-diag] SharedInit: matmul operand count != 3\n";
     return failure();
+  }
   SharedInit init;
   Value left = lhs->getOperand(2);
   Value right = rhs->getOperand(2);
@@ -334,13 +360,19 @@ FailureOr<SharedInit> analyzeSharedInit(linalg::MatmulOp lhs,
     if (!fill || !fill.hasPureTensorSemantics() ||
         !values[branch].hasOneUse() || fill->getNumOperands() != 2 ||
         (!matchPattern(fill->getOperand(0), m_Zero()) &&
-         !matchPattern(fill->getOperand(0), m_AnyZeroFloat())))
+         !matchPattern(fill->getOperand(0), m_AnyZeroFloat()))) {
+      llvm::errs() << "[flow-diag] SharedInit: branch " << branch
+                   << " accumulator init is not a pure zero fill with one use\n";
       return failure();
+    }
     auto empty = fill->getOperand(1).getDefiningOp<tensor::EmptyOp>();
     auto constant = fill->getOperand(0).getDefiningOp<arith::ConstantOp>();
     if (!empty || !constant || !empty.getResult().hasOneUse() ||
-        !empty.getDynamicSizes().empty() || !isMemoryEffectFree(fill))
+        !empty.getDynamicSizes().empty() || !isMemoryEffectFree(fill)) {
+      llvm::errs() << "[flow-diag] SharedInit: branch " << branch
+                   << " fill is not a constant-filled static empty\n";
       return failure();
+    }
     init.fills[branch] = fill;
     init.empties[branch] = empty;
     constants[branch] = constant;
@@ -350,8 +382,11 @@ FailureOr<SharedInit> analyzeSharedInit(linalg::MatmulOp lhs,
       !equivalentIgnoringOperands(constants[0], constants[1]) ||
       !OperationEquivalence::isRegionEquivalentTo(
           &init.fills[0].getRegion(), &init.fills[1].getRegion(),
-          OperationEquivalence::IgnoreLocations))
+          OperationEquivalence::IgnoreLocations)) {
+    llvm::errs() << "[flow-diag] SharedInit: fill/empty/constant pair not "
+                    "equivalent\n";
     return failure();
+  }
   init.constant = constants[0];
   return init;
 }
@@ -366,12 +401,22 @@ struct JointPlan {
   SmallVector<Cut, 2> cuts;
 
   static FailureOr<JointPlan> analyze(scf::ForOp partial, scf::ForOp full) {
+    llvm::errs() << "[flow-diag] JointPlan::analyze: enter (partial "
+                 << partial.getNumResults() << " results, full "
+                 << full.getNumResults() << " results)\n";
     auto ivType = dyn_cast<IntegerType>(partial.getInductionVar().getType());
     // Two zero-based <=32-bit trip counts fit exactly in signed i64, including
     // unsigned loops. Index and wider bounds need a separate overflow proof.
     if (!ivType || ivType.getWidth() > 32 ||
-        !llvm::equal(partial.getResultTypes(), full.getResultTypes()))
+        !llvm::equal(partial.getResultTypes(), full.getResultTypes())) {
+      llvm::errs() << "[flow-diag] JointPlan: ivType/result-type check failed ("
+                   << (ivType ? "iv width "
+                              : "iv not an integer type");
+      if (ivType)
+        llvm::errs() << ivType.getWidth();
+      llvm::errs() << ")\n";
       return failure();
+    }
     for (scf::ForOp loop : {partial, full}) {
       // Dynamic trip counts retain zero-trip behavior. Cube scope annotations
       // are rebuilt when the scheduler splits the joined body.
@@ -379,13 +424,20 @@ struct JointPlan {
             StringRef name = attr.getName().strref();
             return name != "unsignedCmp" && name != kMayNotExecNPU &&
                    name != kHIVMMatmulLimitedInCubeAttr;
-          }))
+          })) {
+        llvm::errs() << "[flow-diag] JointPlan: disallowed attr on "
+                     << (loop == partial ? "partial" : "full") << " loop\n";
         return failure();
+      }
     }
     for (auto [result, init] :
          llvm::zip(partial.getResults(), full.getInitArgs()))
-      if (result != init || !result.hasOneUse())
+      if (result != init || !result.hasOneUse()) {
+        llvm::errs() << "[flow-diag] JointPlan: iter-arg chain check failed "
+                    << "(result==init? " << (result == init)
+                    << ", result.hasOneUse? " << result.hasOneUse() << ")\n";
         return failure();
+      }
 
     // The intervening metadata slice moves before both phases. It must neither
     // depend on partial results nor observe a write from a partial iteration.
@@ -394,14 +446,28 @@ struct JointPlan {
       if (op->getNumRegions() ||
           (!isMemoryEffectFree(op) && !isa<memref::LoadOp>(op)) ||
           !llvm::all_of(op->getOperandTypes(), isScalarOrAddress) ||
-          !llvm::all_of(op->getResultTypes(), isScalarOrAddress))
+          !llvm::all_of(op->getResultTypes(), isScalarOrAddress)) {
+        llvm::errs() << "[flow-diag] JointPlan: invalid op between partial and "
+                       "full: '"
+                    << op->getName().getStringRef() << "' (regions="
+                    << op->getNumRegions() << ")\n";
         return failure();
+      }
     }
     auto partialBody = BodyPlan::analyze(partial);
     auto fullBody = BodyPlan::analyze(full);
     if (failed(partialBody) || failed(fullBody) ||
-        partialBody->matmuls.size() != fullBody->matmuls.size())
+        partialBody->matmuls.size() != fullBody->matmuls.size()) {
+      if (failed(partialBody))
+        llvm::errs() << "[flow-diag] JointPlan: BodyPlan failed for partial\n";
+      if (failed(fullBody))
+        llvm::errs() << "[flow-diag] JointPlan: BodyPlan failed for full\n";
+      if (succeeded(partialBody) && succeeded(fullBody))
+        llvm::errs() << "[flow-diag] JointPlan: matmul count mismatch ("
+                     << partialBody->matmuls.size() << " vs "
+                     << fullBody->matmuls.size() << ")\n";
       return failure();
+    }
     JointPlan plan;
     plan.bodies = {std::move(*partialBody), std::move(*fullBody)};
     plan.loadSuffix = findCommonLoadSuffix(plan.bodies);
@@ -417,11 +483,19 @@ struct JointPlan {
               OperationEquivalence::IgnoreLocations) ||
           !OperationEquivalence::isRegionEquivalentTo(
               &lhs.getRegion(), &rhs.getRegion(),
-              OperationEquivalence::IgnoreLocations))
+              OperationEquivalence::IgnoreLocations)) {
+        llvm::errs() << "[flow-diag] JointPlan: matmul pair not equivalent at "
+                       "cut "
+                    << cut << "\n";
         return failure();
+      }
       auto init = analyzeSharedInit(lhs, rhs);
-      if (failed(init))
+      if (failed(init)) {
+        llvm::errs() << "[flow-diag] JointPlan: analyzeSharedInit failed at "
+                       "cut "
+                    << cut << "\n";
         return failure();
+      }
       plan.cuts[cut].init = *init;
 
       // The branches are mutually exclusive and every later read remains in
@@ -454,6 +528,8 @@ struct JointPlan {
           slot->values[1] = value;
       }
     }
+    llvm::errs() << "[flow-diag] JointPlan::analyze: OK (" << plan.cuts.size()
+                 << " cut(s))\n";
     return plan;
   }
 
@@ -804,9 +880,12 @@ LogicalResult
 mlir::CVPipeline::tryJoinSparseInnerLoops(OuterEventLoopPlan &plan,
                                           bool allowTaskLocalAccumulation) {
   assert(plan.inner.size() == 2 && "expected a validated partial/full pair");
+  llvm::errs() << "[flow-diag] tryJoinSparseInnerLoops: enter\n";
   if (llvm::any_of(plan.inner,
-                   [](scf::ForOp loop) { return !loop.getNumResults(); }))
+                   [](scf::ForOp loop) { return !loop.getNumResults(); })) {
+    llvm::errs() << "[flow-diag] tryJoin: an inner loop has no results\n";
     return failure();
+  }
 
   // Build and re-analyze on a detached clone. Optional factoring must not
   // leave a partially rewritten nest when the event analysis cannot accept it.
@@ -824,8 +903,11 @@ mlir::CVPipeline::tryJoinSparseInnerLoops(OuterEventLoopPlan &plan,
           return init && init.getOwner() == body;
         });
   });
-  if (taskLocalAccumulation && !allowTaskLocalAccumulation)
+  if (taskLocalAccumulation && !allowTaskLocalAccumulation) {
+    llvm::errs() << "[flow-diag] tryJoin: task-local accumulation not allowed "
+                    "(plans!=1 or module not single-func)\n";
     return failure();
+  }
   sinkPairedAccumulatorScale(loops);
   if (taskLocalAccumulation)
     for (scf::ForOp loop : loops)
@@ -834,8 +916,17 @@ mlir::CVPipeline::tryJoinSparseInnerLoops(OuterEventLoopPlan &plan,
   {
     ScopedDiagnosticHandler suppress(plan.outer.getContext(),
                                      [](Diagnostic &) { return success(); });
-    if (auto joint = JointPlan::analyze(loops[0], loops[1]); succeeded(joint))
+    auto joint = JointPlan::analyze(loops[0], loops[1]);
+    if (failed(joint))
+      llvm::errs() << "[flow-diag] tryJoin: JointPlan::analyze FAILED\n";
+    else {
+      llvm::errs() << "[flow-diag] tryJoin: JointPlan::analyze ok; re-analyzing "
+                      "joined nest\n";
       joined = OuterEventLoopPlan::analyze(*probe, {joint->rewrite()});
+      if (failed(joined))
+        llvm::errs() << "[flow-diag] tryJoin: post-join "
+                        "OuterEventLoopPlan::analyze FAILED\n";
+    }
   }
   if (failed(joined))
     return failure();
@@ -846,5 +937,6 @@ mlir::CVPipeline::tryJoinSparseInnerLoops(OuterEventLoopPlan &plan,
   outer.getRegion().takeBody(probe->getRegion());
   joined->outer = outer;
   plan = std::move(*joined);
+  llvm::errs() << "[flow-diag] tryJoinSparseInnerLoops: success\n";
   return success();
 }
