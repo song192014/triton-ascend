@@ -243,7 +243,7 @@ std::string textNodeRef(uint32_t id) {
 }
 
 void printNodeText(llvm::raw_ostream &os, const Node &node) {
-  os << "  node " << textNodeRef(node.id)
+  os << "[pipeline-dag]   node " << textNodeRef(node.id)
      << " kind=" << nodeKindName(node.kind) << " op=" << node.opName;
   switch (node.kind) {
   case NodeKind::Instruction:
@@ -282,7 +282,8 @@ void printNodeText(llvm::raw_ostream &os, const Node &node) {
 }
 
 void printEdgeText(llvm::raw_ostream &os, const Edge &edge, bool carried) {
-  os << (carried ? "  carried " : "  edge ") << textNodeRef(edge.src) << " -> "
+  os << "[pipeline-dag]   " << (carried ? "carried " : "edge ")
+     << textNodeRef(edge.src) << " -> "
      << textNodeRef(edge.dst) << " kind=" << edgeKindName(edge.kind)
      << " strength=" << edgeStrengthName(edge.strength);
   if (carried) {
@@ -297,7 +298,7 @@ void printEdgeText(llvm::raw_ostream &os, const Edge &edge, bool carried) {
 
 void printRegionText(llvm::raw_ostream &os, const FunctionDAG &function,
                      const Region &region, bool includeCarried) {
-  os << "  region " << textNodeRef(region.id)
+  os << "[pipeline-dag]   region " << textNodeRef(region.id)
      << " kind=" << regionKindName(region.kind);
   if (region.parent != kInvalidId)
     os << " parent=" << textNodeRef(region.parent);
@@ -344,7 +345,7 @@ void printRegionText(llvm::raw_ostream &os, const FunctionDAG &function,
     return std::make_tuple(lhs.seq, lhs.id) < std::make_tuple(rhs.seq, rhs.id);
   });
   for (const Glue &entry : glue) {
-    os << "  glue #" << entry.id << " op=" << entry.opName
+    os << "[pipeline-dag]   glue #" << entry.id << " op=" << entry.opName
        << " seq=" << entry.seq;
     if (entry.owner == kInvalidId)
       os << " pinned";
@@ -358,7 +359,7 @@ void printRegionText(llvm::raw_ostream &os, const FunctionDAG &function,
 
 void printFunctionText(llvm::raw_ostream &os, const FunctionDAG &function,
                        bool includeCarried) {
-  os << "function @" << function.name
+  os << "[pipeline-dag] function @" << function.name
      << " regions=" << function.regions.size()
      << " nodes=" << function.nodes.size() << "\n";
   for (const Region &region : function.regions)
