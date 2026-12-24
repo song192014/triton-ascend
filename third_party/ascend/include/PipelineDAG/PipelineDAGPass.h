@@ -34,6 +34,7 @@ namespace triton {
 struct PipelineDAGAnalysisOptions {
   std::string dotOutput;
   bool dotIncludeCarried = false;
+  bool printDag = false;
 };
 
 std::unique_ptr<Pass>

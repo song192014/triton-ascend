@@ -35,6 +35,10 @@ namespace pipelinedag {
 LogicalResult printDot(const PipelineDAG &dag, llvm::raw_ostream &os,
                        bool includeCarried);
 
+/// Print a human-readable node/edge listing, for debug logs and lit tests.
+void printText(const PipelineDAG &dag, llvm::raw_ostream &os,
+               bool includeCarried);
+
 } // namespace pipelinedag
 } // namespace triton
 } // namespace mlir

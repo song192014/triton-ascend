@@ -238,6 +238,133 @@ void printFunctionDot(llvm::raw_ostream &os, const FunctionDAG &function,
   os << "  }\n";
 }
 
+std::string textNodeRef(uint32_t id) {
+  return id == kInvalidId ? "-" : "#" + std::to_string(id);
+}
+
+void printNodeText(llvm::raw_ostream &os, const Node &node) {
+  os << "  node " << textNodeRef(node.id)
+     << " kind=" << nodeKindName(node.kind) << " op=" << node.opName;
+  switch (node.kind) {
+  case NodeKind::Instruction:
+    os << " pipe=" << pipeName(node.pipe);
+    break;
+  case NodeKind::Structural:
+    os << " pipes=" << dotPipeMask(node.pipeMask);
+    break;
+  case NodeKind::PipeProxy:
+    os << " owner=" << textNodeRef(node.owner)
+       << " pipe=" << pipeName(node.pipe);
+    break;
+  }
+  os << " seq=" << node.seq;
+  if (!node.loc.empty())
+    os << " loc=" << node.loc;
+  if (!node.support.empty()) {
+    os << " support=[";
+    for (size_t i = 0; i < node.support.size(); ++i) {
+      if (i)
+        os << ",";
+      os << "#" << node.support[i];
+    }
+    os << "]";
+  }
+  if (!node.pinnedDeps.empty()) {
+    os << " pinned=[";
+    for (size_t i = 0; i < node.pinnedDeps.size(); ++i) {
+      if (i)
+        os << ",";
+      os << "#" << node.pinnedDeps[i];
+    }
+    os << "]";
+  }
+  os << "\n";
+}
+
+void printEdgeText(llvm::raw_ostream &os, const Edge &edge, bool carried) {
+  os << (carried ? "  carried " : "  edge ") << textNodeRef(edge.src) << " -> "
+     << textNodeRef(edge.dst) << " kind=" << edgeKindName(edge.kind)
+     << " strength=" << edgeStrengthName(edge.strength);
+  if (carried) {
+    os << " distance=";
+    if (edge.distance == kInvalidId)
+      os << "unknown";
+    else
+      os << edge.distance;
+  }
+  os << "\n";
+}
+
+void printRegionText(llvm::raw_ostream &os, const FunctionDAG &function,
+                     const Region &region, bool includeCarried) {
+  os << "  region " << textNodeRef(region.id)
+     << " kind=" << regionKindName(region.kind);
+  if (region.parent != kInvalidId)
+    os << " parent=" << textNodeRef(region.parent);
+  if (region.ownerNode != kInvalidId)
+    os << " owner=" << textNodeRef(region.ownerNode);
+  if (region.loopInfo)
+    os << " loop=" << region.loopInfo->lower << ".." << region.loopInfo->upper
+       << " step=" << region.loopInfo->step;
+  os << "\n";
+
+  std::vector<uint32_t> nodes(region.nodes.begin(), region.nodes.end());
+  std::sort(nodes.begin(), nodes.end(), [&](uint32_t lhs, uint32_t rhs) {
+    const Node &ln = function.nodes[lhs];
+    const Node &rn = function.nodes[rhs];
+    return std::make_tuple(ln.seq, ln.id) < std::make_tuple(rn.seq, rn.id);
+  });
+  for (uint32_t nodeId : nodes)
+    printNodeText(os, function.nodes[nodeId]);
+
+  std::vector<Edge> edges(region.edges.begin(), region.edges.end());
+  std::sort(edges.begin(), edges.end(), [](const Edge &lhs, const Edge &rhs) {
+    return std::make_tuple(lhs.src, lhs.dst, lhs.kind, lhs.strength) <
+           std::make_tuple(rhs.src, rhs.dst, rhs.kind, rhs.strength);
+  });
+  for (const Edge &edge : edges)
+    printEdgeText(os, edge, false);
+
+  if (includeCarried) {
+    std::vector<Edge> carried(region.carriedEdges.begin(),
+                              region.carriedEdges.end());
+    std::sort(carried.begin(), carried.end(),
+              [](const Edge &lhs, const Edge &rhs) {
+                return std::make_tuple(lhs.src, lhs.dst, lhs.kind,
+                                       lhs.strength, lhs.distance) <
+                       std::make_tuple(rhs.src, rhs.dst, rhs.kind,
+                                       rhs.strength, rhs.distance);
+              });
+    for (const Edge &edge : carried)
+      printEdgeText(os, edge, true);
+  }
+
+  std::vector<Glue> glue(region.glue.begin(), region.glue.end());
+  std::sort(glue.begin(), glue.end(), [](const Glue &lhs, const Glue &rhs) {
+    return std::make_tuple(lhs.seq, lhs.id) < std::make_tuple(rhs.seq, rhs.id);
+  });
+  for (const Glue &entry : glue) {
+    os << "  glue #" << entry.id << " op=" << entry.opName
+       << " seq=" << entry.seq;
+    if (entry.owner == kInvalidId)
+      os << " pinned";
+    else
+      os << " owner=" << textNodeRef(entry.owner);
+    if (!entry.loc.empty())
+      os << " loc=" << entry.loc;
+    os << "\n";
+  }
+}
+
+void printFunctionText(llvm::raw_ostream &os, const FunctionDAG &function,
+                       bool includeCarried) {
+  os << "function @" << function.name
+     << " regions=" << function.regions.size()
+     << " nodes=" << function.nodes.size() << "\n";
+  for (const Region &region : function.regions)
+    printRegionText(os, function, region, includeCarried);
+}
+
 } // namespace
 
 mlir::LogicalResult
@@ -259,4 +386,13 @@ mlir::triton::pipelinedag::printDot(const PipelineDAG &dag,
                      includeCarried);
   stream << "}\n";
   return llvm::success();
+}
+
+void mlir::triton::pipelinedag::printText(const PipelineDAG &dag,
+                                          llvm::raw_ostream &stream,
+                                          bool includeCarried) {
+  stream << "[pipeline-dag] module=" << dag.moduleName
+         << " functions=" << dag.functions.size() << "\n";
+  for (const FunctionDAG &function : dag.functions)
+    printFunctionText(stream, function, includeCarried);
 }

@@ -51,12 +51,14 @@ public:
   explicit PipelineDAGAnalysisPass(const PipelineDAGAnalysisOptions &options) {
     dotOutput = options.dotOutput;
     dotIncludeCarried = options.dotIncludeCarried;
+    printDag = options.printDag;
   }
 
   PipelineDAGAnalysisPass(const PipelineDAGAnalysisPass &other)
       : PassWrapper(other) {
     dotOutput = other.dotOutput;
     dotIncludeCarried = other.dotIncludeCarried;
+    printDag = other.printDag;
   }
 
   StringRef getArgument() const final { return "pipeline-dag-analysis"; }
@@ -71,7 +73,12 @@ public:
       llvm::cl::init("")};
   Option<bool> dotIncludeCarried{
       *this, "dot-include-carried",
-      llvm::cl::desc("Include carried edges in DOT output"), llvm::cl::init(false)};
+      llvm::cl::desc("Include carried edges in DOT/text output"),
+      llvm::cl::init(false)};
+  Option<bool> printDag{
+      *this, "print-dag",
+      llvm::cl::desc("Print a textual node/edge listing to stderr"),
+      llvm::cl::init(false)};
 
   void runOnOperation() override {
     ModuleOp module = getOperation();
@@ -82,6 +89,9 @@ public:
       signalPassFailure();
       return;
     }
+
+    if (printDag)
+      pipelinedag::printText(*dag, llvm::errs(), dotIncludeCarried);
 
     if (!dotOutput.empty()) {
       if (!writeDot(*dag, dotOutput)) {
