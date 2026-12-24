@@ -1,0 +1,22 @@
+add_triton_library(PipelineDAG
+  BufferDependence.cpp
+  DAGBuilder.cpp
+  DAGPrinter.cpp
+  PipeClassifier.cpp
+  PipelineDAGPass.cpp
+
+  LINK_LIBS
+  MLIRAnalysis
+  MLIRArithDialect
+  MLIRBufferizationDialect
+  MLIRFuncDialect
+  MLIRIR
+  MLIRLinalgDialect
+  MLIRMathDialect
+  MLIRMemRefDialect
+  MLIRPass
+  MLIRSCFDialect
+  MLIRSupport
+  MLIRTensorDialect
+  LLVMSupport
+)

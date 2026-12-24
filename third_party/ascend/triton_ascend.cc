@@ -17,6 +17,7 @@
 #endif
 #include "ascend/include/Dialect/TritonAscend/IR/TritonAscendDialect.h"
 #include "ascend/include/DiscreteMaskAccessConversion/Passes.h"
+#include "ascend/include/PipelineDAG/PipelineDAGPass.h"
 #include "ascend/include/TritonControlFlowOpt/Passes.h"
 #include "ascend/include/TritonToAnnotation/Passes.h"
 #include "ascend/include/TritonToGraph/BlockBatching/BatchOpRegistry.h"
@@ -316,6 +317,18 @@ void init_triton_ascend_passes_ttir(py::module &&m) {
           opts.compileOn91095 = compileOn91095;
           pm.addPass(mlir::triton::createAddDynamicCVPipelinePass(opts));
         });
+
+  m.def("add_pipeline_dag_analysis",
+        [](mlir::PassManager &pm, const std::string &jsonOutput,
+           const std::string &dotOutput, bool dotIncludeCarried) {
+          mlir::triton::PipelineDAGAnalysisOptions opts;
+          opts.jsonOutput = jsonOutput;
+          opts.dotOutput = dotOutput;
+          opts.dotIncludeCarried = dotIncludeCarried;
+          pm.addPass(mlir::triton::createPipelineDAGAnalysisPass(opts));
+        },
+        py::arg("pm"), py::arg("json_output") = "",
+        py::arg("dot_output") = "", py::arg("dot_include_carried") = false);
 
   m.def(
       "add_graph_optimize",
