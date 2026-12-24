@@ -49,14 +49,12 @@ public:
   PipelineDAGAnalysisPass() = default;
 
   explicit PipelineDAGAnalysisPass(const PipelineDAGAnalysisOptions &options) {
-    jsonOutput = options.jsonOutput;
     dotOutput = options.dotOutput;
     dotIncludeCarried = options.dotIncludeCarried;
   }
 
   PipelineDAGAnalysisPass(const PipelineDAGAnalysisPass &other)
       : PassWrapper(other) {
-    jsonOutput = other.jsonOutput;
     dotOutput = other.dotOutput;
     dotIncludeCarried = other.dotIncludeCarried;
   }
@@ -66,10 +64,6 @@ public:
     return "Build a pipeline DAG from the pre-CV IR and optionally dump it";
   }
 
-  Option<std::string> jsonOutput{
-      *this, "json-output",
-      llvm::cl::desc("Write the pipeline DAG as JSON to this file path"),
-      llvm::cl::init("")};
   Option<std::string> dotOutput{
       *this, "dot-output",
       llvm::cl::desc("Write the pipeline DAG as Graphviz DOT to this path "
@@ -81,28 +75,12 @@ public:
 
   void runOnOperation() override {
     ModuleOp module = getOperation();
-    if (jsonOutput == "-") {
-      module.emitError() << "pipeline DAG: JSON output to stdout ('-') is not "
-                            "supported; specify a file path";
-      signalPassFailure();
-      return;
-    }
-
     AliasAnalysis &aliasAnalysis = getAnalysis<AliasAnalysis>();
     pipelinedag::DAGBuilder builder(module, aliasAnalysis);
     FailureOr<pipelinedag::PipelineDAG> dag = builder.build();
     if (failed(dag)) {
       signalPassFailure();
       return;
-    }
-
-    if (!jsonOutput.empty()) {
-      if (!writeJson(*dag, jsonOutput)) {
-        module.emitError() << "failed to write pipeline DAG JSON to "
-                           << jsonOutput;
-        signalPassFailure();
-        return;
-      }
     }
 
     if (!dotOutput.empty()) {
@@ -116,14 +94,6 @@ public:
   }
 
 private:
-  bool writeJson(const pipelinedag::PipelineDAG &dag, const std::string &path) {
-    std::error_code ec;
-    llvm::raw_fd_ostream os(path, ec, llvm::sys::fs::OF_Text);
-    if (ec)
-      return false;
-    return succeeded(pipelinedag::printJson(dag, os));
-  }
-
   bool writeDot(const pipelinedag::PipelineDAG &dag, const std::string &path) {
     if (path == "-")
       return succeeded(

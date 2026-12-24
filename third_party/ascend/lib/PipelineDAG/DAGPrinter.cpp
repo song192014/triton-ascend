@@ -27,169 +27,12 @@
 #include <tuple>
 #include <vector>
 
-#include "llvm/Support/JSON.h"
+#include "llvm/ADT/StringRef.h"
+#include "llvm/Support/raw_ostream.h"
 
 using namespace mlir::triton::pipelinedag;
 
 namespace {
-
-using JsonVal = llvm::json::Value;
-
-void printNode(llvm::json::OStream &os, const Node &node) {
-  os.object([&] {
-    os.attribute("id", static_cast<int64_t>(node.id));
-    os.attribute("kind", JsonVal(nodeKindName(node.kind)));
-    os.attribute("op", JsonVal(node.opName));
-    os.attribute("label", JsonVal(node.label));
-    if (node.pipe == Pipe::Unknown)
-      os.attribute("pipe", JsonVal(nullptr));
-    else
-      os.attribute("pipe", JsonVal(pipeName(node.pipe)));
-    if (node.kind == NodeKind::Structural) {
-      os.attributeArray("pipeMask", [&] {
-        for (unsigned i = 0; i < static_cast<unsigned>(Pipe::Unknown); ++i) {
-          if (node.pipeMask & (1u << i))
-            os.value(JsonVal(pipeName(static_cast<Pipe>(i))));
-        }
-      });
-    } else {
-      os.attribute("pipeMask", JsonVal(nullptr));
-    }
-    if (node.owner == kInvalidId)
-      os.attribute("owner", JsonVal(nullptr));
-    else
-      os.attribute("owner", static_cast<int64_t>(node.owner));
-    os.attribute("seq", static_cast<int64_t>(node.seq));
-    os.attribute("loc", JsonVal(node.loc));
-    os.attributeArray("support", [&] {
-      for (uint32_t id : node.support)
-        os.value(static_cast<int64_t>(id));
-    });
-    os.attributeArray("pinnedDeps", [&] {
-      for (uint32_t id : node.pinnedDeps)
-        os.value(static_cast<int64_t>(id));
-    });
-  });
-}
-
-void printEdge(llvm::json::OStream &os, const Edge &edge, bool withDistance) {
-  os.object([&] {
-    os.attribute("src", static_cast<int64_t>(edge.src));
-    os.attribute("dst", static_cast<int64_t>(edge.dst));
-    os.attribute("kind", JsonVal(edgeKindName(edge.kind)));
-    os.attribute("strength", JsonVal(edgeStrengthName(edge.strength)));
-    if (withDistance) {
-      if (edge.distance == kInvalidId)
-        os.attribute("distance", JsonVal("unknown"));
-      else
-        os.attribute("distance", static_cast<int64_t>(edge.distance));
-    }
-    if (!edge.provenance.empty())
-      os.attribute("provenance", JsonVal(edge.provenance));
-  });
-}
-
-void printGlue(llvm::json::OStream &os, const Glue &glue) {
-  os.object([&] {
-    os.attribute("id", static_cast<int64_t>(glue.id));
-    os.attribute("op", JsonVal(glue.opName));
-    os.attribute("loc", JsonVal(glue.loc));
-    os.attribute("position", static_cast<int64_t>(glue.seq));
-    if (glue.owner == kInvalidId)
-      os.attribute("owner", JsonVal(nullptr));
-    else
-      os.attribute("owner", static_cast<int64_t>(glue.owner));
-  });
-}
-
-void printLoopInfo(llvm::json::OStream &os, const Region &region) {
-  if (!region.loopInfo) {
-    os.attribute("loop", JsonVal(nullptr));
-    return;
-  }
-  os.attributeObject("loop", [&] {
-    os.attribute("lower", JsonVal(region.loopInfo->lower));
-    os.attribute("upper", JsonVal(region.loopInfo->upper));
-    os.attribute("step", JsonVal(region.loopInfo->step));
-    os.attributeArray("iterArgs", [&] {
-      for (const std::string &arg : region.loopInfo->iterArgs)
-        os.value(JsonVal(arg));
-    });
-  });
-}
-
-void printRegion(llvm::json::OStream &os, const FunctionDAG &function,
-                 const Region &region) {
-  os.object([&] {
-    os.attribute("id", static_cast<int64_t>(region.id));
-    if (region.parent == kInvalidId)
-      os.attribute("parent", JsonVal(nullptr));
-    else
-      os.attribute("parent", static_cast<int64_t>(region.parent));
-    if (region.ownerNode == kInvalidId)
-      os.attribute("ownerNode", JsonVal(nullptr));
-    else
-      os.attribute("ownerNode", static_cast<int64_t>(region.ownerNode));
-    os.attribute("kind", JsonVal(regionKindName(region.kind)));
-    printLoopInfo(os, region);
-
-    std::vector<uint32_t> nodes(region.nodes.begin(), region.nodes.end());
-    std::sort(nodes.begin(), nodes.end(), [&](uint32_t lhs, uint32_t rhs) {
-      const Node &ln = function.nodes[lhs];
-      const Node &rn = function.nodes[rhs];
-      return std::make_tuple(ln.seq, ln.id) <
-             std::make_tuple(rn.seq, rn.id);
-    });
-    os.attributeArray("nodes", [&] {
-      for (uint32_t id : nodes)
-        printNode(os, function.nodes[id]);
-    });
-
-    std::vector<Edge> edges(region.edges.begin(), region.edges.end());
-    std::sort(edges.begin(), edges.end(), [](const Edge &lhs, const Edge &rhs) {
-      return std::make_tuple(lhs.src, lhs.dst, lhs.kind, lhs.strength) <
-             std::make_tuple(rhs.src, rhs.dst, rhs.kind, rhs.strength);
-    });
-    os.attributeArray("edges", [&] {
-      for (const Edge &edge : edges)
-        printEdge(os, edge, false);
-    });
-
-    std::vector<Edge> carried(region.carriedEdges.begin(),
-                              region.carriedEdges.end());
-    std::sort(carried.begin(), carried.end(),
-              [](const Edge &lhs, const Edge &rhs) {
-                return std::make_tuple(lhs.src, lhs.dst, lhs.kind, lhs.strength,
-                                       lhs.distance) <
-                       std::make_tuple(rhs.src, rhs.dst, rhs.kind, rhs.strength,
-                                       rhs.distance);
-              });
-    os.attributeArray("carriedEdges", [&] {
-      for (const Edge &edge : carried)
-        printEdge(os, edge, true);
-    });
-
-    std::vector<Glue> glue(region.glue.begin(), region.glue.end());
-    std::sort(glue.begin(), glue.end(), [](const Glue &lhs, const Glue &rhs) {
-      return std::make_tuple(lhs.seq, lhs.id) <
-             std::make_tuple(rhs.seq, rhs.id);
-    });
-    os.attributeArray("glue", [&] {
-      for (const Glue &entry : glue)
-        printGlue(os, entry);
-    });
-  });
-}
-
-void printFunction(llvm::json::OStream &os, const FunctionDAG &function) {
-  os.object([&] {
-    os.attribute("name", JsonVal(function.name));
-    os.attributeArray("regions", [&] {
-      for (const Region &region : function.regions)
-        printRegion(os, function, region);
-    });
-  });
-}
 
 std::string dotEscape(llvm::StringRef text) {
   std::string out;
@@ -396,25 +239,6 @@ void printFunctionDot(llvm::raw_ostream &os, const FunctionDAG &function,
 }
 
 } // namespace
-
-mlir::LogicalResult
-mlir::triton::pipelinedag::printJson(const PipelineDAG &dag,
-                                     llvm::raw_ostream &stream) {
-  {
-    llvm::json::OStream os(stream, 2);
-    os.object([&] {
-      os.attribute("schema", JsonVal("triton-ascend.pipeline-dag"));
-      os.attribute("version", 1);
-      os.attribute("module", JsonVal(dag.moduleName));
-      os.attributeArray("functions", [&] {
-        for (const FunctionDAG &function : dag.functions)
-          printFunction(os, function);
-      });
-    });
-  }
-  stream << "\n";
-  return llvm::success();
-}
 
 mlir::LogicalResult
 mlir::triton::pipelinedag::printDot(const PipelineDAG &dag,

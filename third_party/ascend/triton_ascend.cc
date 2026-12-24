@@ -319,16 +319,15 @@ void init_triton_ascend_passes_ttir(py::module &&m) {
         });
 
   m.def("add_pipeline_dag_analysis",
-        [](mlir::PassManager &pm, const std::string &jsonOutput,
-           const std::string &dotOutput, bool dotIncludeCarried) {
+        [](mlir::PassManager &pm, const std::string &dotOutput,
+           bool dotIncludeCarried) {
           mlir::triton::PipelineDAGAnalysisOptions opts;
-          opts.jsonOutput = jsonOutput;
           opts.dotOutput = dotOutput;
           opts.dotIncludeCarried = dotIncludeCarried;
           pm.addPass(mlir::triton::createPipelineDAGAnalysisPass(opts));
         },
-        py::arg("pm"), py::arg("json_output") = "",
-        py::arg("dot_output") = "", py::arg("dot_include_carried") = false);
+        py::arg("pm"), py::arg("dot_output") = "",
+        py::arg("dot_include_carried") = false);
 
   m.def(
       "add_graph_optimize",

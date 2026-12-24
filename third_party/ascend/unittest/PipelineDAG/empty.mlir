@@ -1,16 +1,8 @@
-// RUN: triton-opt %s --pipeline-dag-analysis='json-output=%t.json' -o /dev/null
-// RUN: cat %t.json | FileCheck %s
+// RUN: triton-opt %s --pipeline-dag-analysis='dot-output=-' -o /dev/null | FileCheck %s
 
-// CHECK: "schema": "triton-ascend.pipeline-dag"
-// CHECK: "version": 1
-// CHECK: "functions": [
-// CHECK: "name": "empty"
-// CHECK: "regions": [
-// CHECK: "kind": "function"
-// CHECK: "nodes": [
-// CHECK: "edges": [
-// CHECK: "carriedEdges": [
-// CHECK: "glue": [
+// CHECK: digraph pipeline_dag
+// CHECK: label="function: empty"
+// CHECK: label="region 0: function"
 func.func @empty() {
   return
 }

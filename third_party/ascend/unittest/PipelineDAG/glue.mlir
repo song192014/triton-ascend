@@ -1,14 +1,13 @@
-// RUN: triton-opt %s --pipeline-dag-analysis='json-output=%t.json' -o /dev/null
-// RUN: cat %t.json | FileCheck %s
+// RUN: triton-opt %s --pipeline-dag-analysis='dot-output=-' -o /dev/null | FileCheck %s
 
-// CHECK: "op": "memref.copy"
-// CHECK: "pipe": "mte2"
-// CHECK: "op": "linalg.matmul"
-// CHECK: "pipe": "cube"
-// CHECK: "op": "memref.alloc"
-// CHECK: "owner": null
-// CHECK: "op": "bufferization.to_tensor"
-// CHECK: "owner": 1
+// CHECK: label="function: glue"
+// CHECK-NOT: bufferization.to_tensor
+// CHECK-NOT: memref.alloc
+// CHECK: label="#0 memref.copy\npipe=mte2
+// CHECK: label="#1 linalg.matmul\npipe=cube
+// CHECK: label="RAW" color="red" style="solid"
+// CHECK-NOT: bufferization.to_tensor
+// CHECK-NOT: memref.alloc
 func.func @glue(%gm: memref<16x16xf16>,
                 %b: tensor<16x16xf16>,
                 %init: tensor<16x16xf32>) -> tensor<16x16xf32> {

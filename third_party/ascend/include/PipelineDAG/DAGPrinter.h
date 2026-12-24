@@ -32,7 +32,6 @@ namespace mlir {
 namespace triton {
 namespace pipelinedag {
 
-LogicalResult printJson(const PipelineDAG &dag, llvm::raw_ostream &os);
 LogicalResult printDot(const PipelineDAG &dag, llvm::raw_ostream &os,
                        bool includeCarried);
 

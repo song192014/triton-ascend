@@ -32,7 +32,6 @@ namespace mlir {
 namespace triton {
 
 struct PipelineDAGAnalysisOptions {
-  std::string jsonOutput;
   std::string dotOutput;
   bool dotIncludeCarried = false;
 };

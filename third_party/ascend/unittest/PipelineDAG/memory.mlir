@@ -1,11 +1,8 @@
-// RUN: triton-opt %s --pipeline-dag-analysis='json-output=%t.json' -o /dev/null
-// RUN: cat %t.json | FileCheck %s
+// RUN: triton-opt %s --pipeline-dag-analysis='dot-output=-' -o /dev/null | FileCheck %s
 
-// CHECK: "edges": [
-// CHECK: "src": 0
-// CHECK: "dst": 1
-// CHECK: "kind": "memory_raw"
-// CHECK: "strength": "must"
+// CHECK: label="#0 memref.copy\npipe=mte2
+// CHECK: label="#1 linalg.matmul\npipe=cube
+// CHECK: label="RAW" color="red" style="solid"
 func.func @memory(%gm: memref<16x16xf16>,
                   %b: tensor<16x16xf16>,
                   %init: tensor<16x16xf32>) -> tensor<16x16xf32> {
