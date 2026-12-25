@@ -2,8 +2,10 @@ add_triton_library(PipelineDAG
   BufferDependence.cpp
   DAGBuilder.cpp
   DAGPrinter.cpp
+  DAGWriteback.cpp
   PipeClassifier.cpp
   PipelineDAGPass.cpp
+  PipelineDAGWritebackPass.cpp
 
   LINK_LIBS
   MLIRAnalysis
